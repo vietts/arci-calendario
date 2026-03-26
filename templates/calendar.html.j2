@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap">
+<style>
+  :root {
+    --red:     #E30613;
+    --black:   #1A1A1A;
+    --white:   #FFFFFF;
+    --gray:    rgba(255,255,255,0.5);
+    --gray-dim: rgba(255,255,255,0.18);
+    --rule:    rgba(255,255,255,0.08);
+
+    --w: {{ width }}px;
+    --h: {{ height }}px;
+    --pad-x: {{ pad_x }}px;
+    --pad-y: {{ pad_y }}px;
+    --header-h: {{ header_h }}px;
+    --footer-h: {{ footer_h }}px;
+    --event-py: {{ event_py }}px;
+    --date-col-w: {{ date_col_w }}px;
+
+    --fs-logo-tag: {{ fs_logo_tag }}px;
+    --fs-fed:      {{ fs_fed }}px;
+    --fs-label:    {{ fs_label }}px;
+    --fs-week:     {{ fs_week }}px;
+    --fs-day:      {{ fs_day }}px;
+    --fs-month:    {{ fs_month }}px;
+    --fs-circle:   {{ fs_circle }}px;
+    --fs-time:     {{ fs_time }}px;
+    --fs-title:    {{ fs_title }}px;
+    --fs-desc:     {{ fs_desc }}px;
+    --fs-footer:   {{ fs_footer }}px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: var(--w);
+    height: var(--h);
+    font-family: 'DM Sans', 'Inter', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── HEADER ─────────────────────────────── */
+  .header {
+    height: var(--header-h);
+    background: var(--red);
+    padding: 0 var(--pad-x);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-img {
+    height: calc(var(--header-h) * 0.54);
+    width: auto;
+    border-radius: 6px;
+    padding: 4px 8px;
+    background: white;
+  }
+  .logo-divider {
+    width: 1px;
+    height: calc(var(--header-h) * 0.38);
+    background: rgba(255,255,255,0.35);
+  }
+  .fed-tag {
+    font-size: var(--fs-fed);
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+
+  .header-right {
+    text-align: right;
+  }
+  .header-title {
+    display: block;
+    font-size: var(--fs-label);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.9);
+  }
+  .header-week {
+    display: block;
+    font-size: var(--fs-week);
+    font-weight: 500;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  /* ─── BODY ───────────────────────────────── */
+  .body {
+    flex: 1;
+    padding: var(--pad-y) var(--pad-x);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ─── EVENTO ─────────────────────────────── */
+  .event {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: var(--event-py) 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .event:last-child { border-bottom: none; }
+
+  .event-date-col {
+    width: var(--date-col-w);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .event-day {
+    font-size: var(--fs-day);
+    font-weight: 900;
+    color: var(--red);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .event-month {
+    font-size: var(--fs-month);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--gray-dim);
+  }
+
+  .event-rule {
+    width: 1px;
+    align-self: stretch;
+    background: var(--rule);
+    flex-shrink: 0;
+  }
+
+  .event-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+  }
+  .event-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .event-circle {
+    font-size: var(--fs-circle);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--red);
+  }
+  .event-sep {
+    font-size: var(--fs-circle);
+    color: var(--gray-dim);
+    font-weight: 400;
+  }
+  .event-time {
+    font-size: var(--fs-time);
+    font-weight: 600;
+    color: var(--gray);
+    letter-spacing: 0.02em;
+  }
+  .event-title {
+    font-size: var(--fs-title);
+    font-weight: 800;
+    color: var(--white);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .event-desc {
+    font-size: var(--fs-desc);
+    font-weight: 400;
+    color: rgba(255,255,255,0.38);
+    line-height: 1.4;
+  }
+
+  /* ─── EMPTY ──────────────────────────────── */
+  .empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: var(--gray-dim);
+  }
+  .empty-icon { font-size: calc(var(--fs-title) * 2); }
+  .empty-text {
+    font-size: var(--fs-label);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+  }
+
+  /* ─── FOOTER ─────────────────────────────── */
+  .footer {
+    height: var(--footer-h);
+    padding: 0 var(--pad-x);
+    border-top: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .footer-stat {
+    font-size: var(--fs-footer);
+    font-weight: 600;
+    color: var(--gray-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .footer-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    opacity: 0.6;
+  }
+  .footer-url {
+    font-size: var(--fs-footer);
+    font-weight: 700;
+    color: var(--gray-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-wrap">
+      <img class="logo-img" src="data:image/png;base64,{{ logo_b64 }}" alt="ARCI">
+      <div class="logo-divider"></div>
+      <div class="fed-tag">UD · PN</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="header-title">Agenda Circoli</span>
+    <span class="header-week">{{ week_label }}</span>
+  </div>
+</div>
+
+<div class="body">
+  {% if events %}
+    {% for event in events %}
+    <div class="event">
+      <div class="event-date-col">
+        {% if event.date %}
+          <div class="event-day">{{ event.date[8:10] }}</div>
+          <div class="event-month">{{ month_names[event.date[5:7]] }}</div>
+        {% else %}
+          <div class="event-day" style="font-size:calc(var(--fs-day)*0.45); color:var(--gray-dim)">TBD</div>
+        {% endif %}
+      </div>
+      <div class="event-rule"></div>
+      <div class="event-body">
+        <div class="event-meta">
+          <span class="event-circle">{{ event.circle_name }}</span>
+          {% if event.time %}
+          <span class="event-sep">·</span>
+          <span class="event-time">{{ event.time }}</span>
+          {% endif %}
+        </div>
+        <div class="event-title">{{ event.title }}</div>
+        {% if event.luogo or event.description %}
+        <div class="event-desc">{% if event.luogo %}📍 {{ event.luogo }}{% if event.description %} · {{ event.description }}{% endif %}{% else %}{{ event.description }}{% endif %}</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">
+      <div class="empty-icon">📅</div>
+      <div class="empty-text">Nessun evento trovato</div>
+    </div>
+  {% endif %}
+</div>
+
+<div class="footer">
+  <span class="footer-stat">{{ circles_count }} circol{{ 'o' if circles_count == 1 else 'i' }} · {{ total_events }} event{{ 'o' if total_events == 1 else 'i' }}</span>
+  <div class="footer-dot"></div>
+  {% if total_pages > 1 %}
+  <span class="footer-stat">{{ page_num }} / {{ total_pages }}</span>
+  <div class="footer-dot"></div>
+  {% endif %}
+  <span class="footer-url">arci.it</span>
+</div>
+
+</body>
+</html>

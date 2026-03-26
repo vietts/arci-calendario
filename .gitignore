@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# Dati e output generati
+data/
+output/
+
+# Sessioni Instagram (contengono cookie sensibili)
+*.session
+instaloader_session*
+
+# Env e credenziali
+.env
+*.env
+config.local.json
+
+# macOS
+.DS_Store

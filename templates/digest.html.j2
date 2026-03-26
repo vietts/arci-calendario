@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCI Digest — {{ generated_on }}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f5f5f0;
+    color: #1a1a1a;
+  }
+
+  header {
+    background: #cc0000;
+    color: white;
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  header .logo {
+    font-size: 2.4rem;
+    font-weight: 900;
+    letter-spacing: -1px;
+  }
+  header .meta {
+    font-size: 0.9rem;
+    opacity: 0.85;
+    line-height: 1.6;
+  }
+  header .meta strong {
+    font-size: 1.2rem;
+    display: block;
+    opacity: 1;
+  }
+
+  .layout {
+    display: flex;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    gap: 24px;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+  }
+  .sidebar h3 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #888;
+    margin-bottom: 12px;
+  }
+  .circle-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 0.82rem;
+    border-left: 3px solid #cc0000;
+  }
+  .circle-item .cname {
+    font-weight: 600;
+    color: #222;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+  .circle-item .badge {
+    background: #cc0000;
+    color: white;
+    border-radius: 99px;
+    padding: 1px 7px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Grid */
+  .grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    align-content: start;
+  }
+
+  .card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+  }
+  .card-img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: #eee;
+  }
+  .card-img-placeholder {
+    width: 100%;
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #f0f0f0, #ddd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: #bbb;
+  }
+  .card-body {
+    padding: 12px 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card-circle {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #cc0000;
+  }
+  .card-caption {
+    font-size: 0.83rem;
+    color: #333;
+    line-height: 1.5;
+    flex: 1;
+  }
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f0f0f0;
+    font-size: 0.75rem;
+    color: #999;
+  }
+  .card-footer a {
+    color: #cc0000;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.75rem;
+  }
+  .card-footer a:hover { text-decoration: underline; }
+  .stats { display: flex; gap: 10px; }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: #aaa;
+    font-size: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ARCI</div>
+  <div class="meta">
+    <strong>Digest settimanale circoli</strong>
+    Settimana del {{ generated_on }} · {{ total_posts }} post da {{ total_circles }} circoli
+  </div>
+</header>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <h3>Circoli attivi</h3>
+    {% for username, info in circles_summary.items() %}
+    <div class="circle-item">
+      <span class="cname" title="{{ info.name }}">{{ info.name }}</span>
+      <span class="badge">{{ info.count }}</span>
+    </div>
+    {% else %}
+    <p style="font-size:0.8rem;color:#aaa">Nessun circolo</p>
+    {% endfor %}
+  </aside>
+
+  <main class="grid">
+    {% if posts %}
+      {% for post in posts %}
+      <div class="card">
+        {% if post.image_url and not post.is_video %}
+          <img class="card-img" src="{{ post.image_url }}" alt="Post {{ post.circle_name }}" loading="lazy">
+        {% else %}
+          <div class="card-img-placeholder">
+            {% if post.is_video %}🎬{% else %}📷{% endif %}
+          </div>
+        {% endif %}
+        <div class="card-body">
+          <div class="card-circle">{{ post.circle_name }}</div>
+          {% if post.caption %}
+          <div class="card-caption">{{ post.caption }}</div>
+          {% else %}
+          <div class="card-caption" style="color:#bbb;font-style:italic">Nessuna didascalia</div>
+          {% endif %}
+          <div class="card-footer">
+            <span class="stats">
+              <span>❤ {{ post.likes }}</span>
+              <span>💬 {{ post.comments }}</span>
+            </span>
+            <span>
+              {{ post.date }} ·
+              <a href="{{ post.url }}" target="_blank">Vedi →</a>
+            </span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">Nessun post trovato negli ultimi {{ days_back }} giorni.</div>
+    {% endif %}
+  </main>
+
+</div>
+
+</body>
+</html>

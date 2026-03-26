@@ -1,0 +1,25 @@
+{
+  "instagram_username": "vocitraiconfini",
+  "circles": [
+    { "username": "casaupa",                  "name": "Cas'Aupa" },
+    { "username": "hybrida_space",            "name": "Hybrida Space" },
+    { "username": "circoloarcimisskappa",     "name": "Circolo Miss Kappa" },
+    { "username": "circolonuoviorizzonti",    "name": "Nuovi Orizzonti" },
+    { "username": "arci_ccft",               "name": "ARCI CCFT" },
+    { "username": "bloomassociazione",        "name": "Bloom" },
+    { "username": "arci_tinamerlin",          "name": "ARCI Tina Merlin" },
+    { "username": "arci_civa",               "name": "ARCI CIVA" },
+    { "username": "arcibarsport",             "name": "ARCI Bar Sport" },
+    { "username": "arcigayudine.fur",         "name": "ARCI Gay Udine FUR" },
+    { "username": "alfi_lune",               "name": "Alfi Lune" },
+    { "username": "arci_mont",               "name": "ARCI Mont" }
+  ],
+  "max_posts_per_circle": 10,
+  "llm": {
+    "provider": "groq",
+    "model": "llama-3.1-8b-instant",
+    "api_key": "YOUR_GROQ_API_KEY"
+  },
+  "output_dir": "output",
+  "data_dir": "data"
+}

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800;900&display=swap">
+<style>
+  :root {
+    --w: {{ width }}px;
+    --h: {{ height }}px;
+    --pad-x: {{ pad_x }}px;
+    --header-h: {{ header_h }}px;
+    --fs-fed:   {{ fs_fed }}px;
+    --fs-label: {{ fs_label }}px;
+    --fs-cta:   {{ fs_cta }}px;
+    --fs-sub:   {{ fs_sub }}px;
+    --badge-h:  {{ badge_h }}px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: var(--w);
+    height: var(--h);
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+    position: relative;
+    background: #1a2e0f;
+  }
+
+  /* Background */
+  .bg {
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/jpeg;base64,{{ bg_b64 }}");
+    background-size: cover;
+    background-position: center;
+    opacity: 0.9;
+  }
+
+  /* Gradiente scuro in basso per leggibilità badge */
+  .bg-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      transparent 30%,
+      rgba(0,0,0,0.55) 70%,
+      rgba(0,0,0,0.82) 100%
+    );
+  }
+
+  /* Tutto il contenuto sopra bg */
+  .content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── HEADER ─────────────────────────────── */
+  .header {
+    height: var(--header-h);
+    background: #E30613;
+    padding: 0 var(--pad-x);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-img {
+    height: calc(var(--header-h) * 0.54);
+    width: auto;
+    border-radius: 6px;
+    padding: 4px 8px;
+    background: white;
+  }
+  .logo-divider {
+    width: 1px;
+    height: calc(var(--header-h) * 0.38);
+    background: rgba(255,255,255,0.35);
+  }
+  .fed-tag {
+    font-size: var(--fs-fed);
+    font-weight: 800;
+    color: white;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+  .header-right {
+    text-align: right;
+  }
+  .header-title {
+    display: block;
+    font-size: var(--fs-label);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.9);
+  }
+  .header-sub {
+    display: block;
+    font-size: calc(var(--fs-label) * 0.85);
+    font-weight: 500;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  /* ─── CENTRO ─────────────────────────────── */
+  .center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--pad-x);
+    gap: {{ center_gap }}px;
+  }
+
+  /* Il title.png ha sfondo nero → screen lo rende trasparente */
+  .title-img {
+    width: {{ title_w }}%;
+    height: auto;
+    mix-blend-mode: screen;
+    display: block;
+  }
+
+  /* ─── BOTTOM CTA ─────────────────────────── */
+  .cta-block {
+    padding: 0 var(--pad-x) {{ bottom_pad }}px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: {{ cta_gap }}px;
+    flex-shrink: 0;
+  }
+
+  .cta-text {
+    font-size: var(--fs-cta);
+    font-weight: 900;
+    color: white;
+    text-align: center;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .cta-sub {
+    font-size: var(--fs-sub);
+    font-weight: 500;
+    color: rgba(255,255,255,0.65);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+  .badges {
+    display: flex;
+    gap: {{ badge_gap }}px;
+    align-items: center;
+    justify-content: center;
+  }
+  .badge-img {
+    height: var(--badge-h);
+    width: auto;
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="bg-overlay"></div>
+<div class="content">
+
+  <div class="header">
+    <div class="logo-wrap">
+      <img class="logo-img" src="data:image/png;base64,{{ logo_b64 }}" alt="ARCI">
+      <div class="logo-divider"></div>
+      <div class="fed-tag">UD · PN</div>
+    </div>
+    <div class="header-right">
+      <span class="header-title">Tessera digitale</span>
+      <span class="header-sub">Campagna 2025 → 2026</span>
+    </div>
+  </div>
+
+  <div class="center">
+    <img class="title-img" src="data:image/png;base64,{{ title_b64 }}" alt="Senza perdere la tenerezza">
+  </div>
+
+  <div class="cta-block">
+    <div class="cta-text">Scarica l'app!</div>
+    <div class="cta-sub">Ottieni la tua tessera ARCI digitale</div>
+    <div class="badges">
+      <img class="badge-img" src="data:image/png;base64,{{ appstore_b64 }}" alt="App Store">
+      <img class="badge-img" src="data:image/png;base64,{{ googleplay_b64 }}" alt="Google Play">
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
