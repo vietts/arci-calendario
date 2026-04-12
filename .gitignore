@@ -19,5 +19,8 @@ instaloader_session*
 *.env
 config.local.json
 
+# Docker
+n8n_data/
+
 # macOS
 .DS_Store

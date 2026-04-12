@@ -6,6 +6,7 @@ Apri: http://localhost:5055
 """
 
 import json
+import os
 import subprocess
 import sys
 from datetime import datetime
@@ -135,6 +136,196 @@ def api_scrape():
 @app.post("/api/extract")
 def api_extract():
     return stream_script("extract_events.py")
+
+
+# ── API sincrone per N8N ────────────────────────────────────────────────────
+
+@app.get("/api/health")
+def api_health():
+    """Health check per N8N — verifica che l'app e il DB siano raggiungibili."""
+    try:
+        db.init_db()
+        return jsonify({"status": "ok", "timestamp": datetime.now().isoformat()})
+    except Exception as e:
+        return jsonify({"status": "error", "error": str(e)}), 500
+
+
+@app.post("/api/scrape-sync")
+def api_scrape_sync():
+    """Scraping sincrono — usato da N8N al posto dello streaming SSE.
+    Restituisce il path del file generato e il conteggio dei post."""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-u", "scraper.py"],
+            capture_output=True, text=True, cwd=BASE, timeout=300,
+        )
+        if result.returncode != 0:
+            return jsonify({
+                "ok": False,
+                "error": "scraper failed",
+                "log": result.stdout + result.stderr,
+            }), 500
+
+        # Trova il file appena generato
+        today = datetime.now().strftime("%Y-%m-%d")
+        raw_path = BASE / "data" / f"posts_raw_{today}.json"
+        post_count = 0
+        if raw_path.exists():
+            with open(raw_path) as f:
+                posts = json.load(f)
+                post_count = len(posts)
+
+        return jsonify({
+            "ok": True,
+            "file": str(raw_path.relative_to(BASE)),
+            "post_count": post_count,
+            "log": result.stdout,
+        })
+    except subprocess.TimeoutExpired:
+        return jsonify({"ok": False, "error": "timeout (5 min)"}), 504
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/ingest-posts")
+def api_ingest_posts():
+    """Ricevi post da N8N (es. da Apify) e salvali come posts_raw JSON.
+    Questo endpoint sostituisce lo scraper quando i dati arrivano da fonte esterna.
+
+    Body JSON atteso:
+    {
+      "posts": [
+        {
+          "caption": "...",
+          "date": "YYYY-MM-DD",
+          "datetime": "ISO8601",
+          "url": "https://instagram.com/p/...",
+          "likes": 0,
+          "comments": 0,
+          "image_url": "...",
+          "is_video": false,
+          "circle_name": "Cas'Aupa",
+          "username": "casaupa"
+        }
+      ]
+    }
+    """
+    data = request.get_json()
+    if not data or "posts" not in data:
+        return jsonify({"ok": False, "error": "campo 'posts' mancante"}), 400
+
+    posts = data["posts"]
+    if not posts:
+        return jsonify({"ok": False, "error": "nessun post ricevuto"}), 400
+
+    today = datetime.now().strftime("%Y-%m-%d")
+    data_dir = BASE / "data"
+    data_dir.mkdir(exist_ok=True)
+    out_path = data_dir / f"posts_raw_{today}.json"
+
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(posts, f, ensure_ascii=False, indent=2)
+
+    return jsonify({
+        "ok": True,
+        "file": str(out_path.relative_to(BASE)),
+        "post_count": len(posts),
+    })
+
+
+@app.post("/api/extract-sync")
+def api_extract_sync():
+    """Estrazione eventi sincrona — usato da N8N."""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-u", "extract_events.py"],
+            capture_output=True, text=True, cwd=BASE, timeout=600,
+        )
+        if result.returncode != 0:
+            return jsonify({
+                "ok": False,
+                "error": "extraction failed",
+                "log": result.stdout + result.stderr,
+            }), 500
+
+        db.auto_mark_past()
+        events = db.get_events(status="upcoming")
+        return jsonify({
+            "ok": True,
+            "event_count": len(events),
+            "events": events,
+            "log": result.stdout,
+        })
+    except subprocess.TimeoutExpired:
+        return jsonify({"ok": False, "error": "timeout (10 min)"}), 504
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/generate-sync")
+def api_generate_sync():
+    """Genera calendario HTML + PNG — sincrono per N8N."""
+    try:
+        # 1. Genera HTML
+        r1 = subprocess.run(
+            [sys.executable, "report.py"],
+            capture_output=True, text=True, cwd=BASE, timeout=120,
+        )
+        # 2. Genera PNG
+        r2 = subprocess.run(
+            [sys.executable, "screenshot.py"],
+            capture_output=True, text=True, cwd=BASE, timeout=180,
+        )
+
+        today = datetime.now().strftime("%Y-%m-%d")
+        out = BASE / "output"
+
+        # Raccogli tutti i PNG generati
+        pngs = sorted(
+            p for p in out.glob(f"calendar_{today}_*.png")
+            if "_p" in p.stem or "_cta" in p.stem
+        )
+        png_paths = [str(p.relative_to(BASE)) for p in pngs]
+
+        success = r1.returncode == 0 and r2.returncode == 0
+        return jsonify({
+            "ok": success,
+            "images": png_paths,
+            "image_count": len(png_paths),
+            "log": r1.stdout + r2.stdout,
+        }), 200 if success else 500
+
+    except subprocess.TimeoutExpired:
+        return jsonify({"ok": False, "error": "timeout"}), 504
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.get("/api/events/summary")
+def api_events_summary():
+    """Riepilogo eventi per notifiche N8N — conteggi + dettagli."""
+    db.auto_mark_past()
+    upcoming = db.get_events(status="upcoming")
+    posted = db.get_events(status="posted")
+
+    # Raggruppa per circolo
+    by_circle = {}
+    for ev in upcoming:
+        c = ev.get("circle_name", "Altro")
+        by_circle.setdefault(c, []).append(ev)
+
+    # Eventi da revisionare: confidence "media"
+    needs_review = [e for e in upcoming if e.get("confidence") == "media"]
+
+    return jsonify({
+        "upcoming_count": len(upcoming),
+        "posted_count": len(posted),
+        "needs_review_count": len(needs_review),
+        "circles_count": len(by_circle),
+        "by_circle": {k: len(v) for k, v in by_circle.items()},
+        "upcoming": upcoming,
+        "needs_review": needs_review,
+    })
 
 
 @app.get("/preview/<path:filename>")

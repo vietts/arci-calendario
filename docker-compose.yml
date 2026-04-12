@@ -1,0 +1,69 @@
+version: "3.8"
+
+services:
+  # ── N8N — Workflow Automation ─────────────────────────────────────────────
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      - NODE_ENV=production
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      # Timezone Italia
+      - GENERIC_TIMEZONE=Europe/Rome
+      - TZ=Europe/Rome
+    volumes:
+      - n8n_data:/home/node/.n8n
+      # Workflow esportati (importabili da UI n8n)
+      - ./n8n/workflows:/home/node/workflows:ro
+    networks:
+      - arci-net
+    depends_on:
+      - arci-app
+
+  # ── Flask App — ARCI Monitor ──────────────────────────────────────────────
+  arci-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5055:5055"
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - BROWSERLESS_URL=http://browserless:3000
+      - APIFY_TOKEN=${APIFY_TOKEN:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./config.json:/app/config.json
+    networks:
+      - arci-net
+    depends_on:
+      - browserless
+
+  # ── Browserless Chrome — HTML → PNG ───────────────────────────────────────
+  browserless:
+    image: browserless/chrome:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - MAX_CONCURRENT_SESSIONS=3
+      - CONNECTION_TIMEOUT=60000
+      - DEFAULT_BLOCK_ADS=true
+    networks:
+      - arci-net
+
+volumes:
+  n8n_data:
+
+networks:
+  arci-net:
+    driver: bridge

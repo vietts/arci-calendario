@@ -1,0 +1,541 @@
+{
+  "name": "ARCI Monitor — Pipeline Settimanale",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "cron-trigger",
+      "name": "Lunedì 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300],
+      "notes": "Ogni lunedì alle 8:00 (Europe/Rome)"
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Avvio Manuale",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 520]
+    },
+    {
+      "parameters": {
+        "url": "http://arci-app:5055/api/health",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "health-check",
+      "name": "Health Check App",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 400],
+      "notes": "Verifica che la Flask app sia raggiungibile"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-health",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-healthy",
+      "name": "App OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 400]
+    },
+    {
+      "parameters": {
+        "resource": "actor",
+        "actorId": "apify/instagram-profile-scraper",
+        "input": "={{ JSON.stringify({ startUrls: [\n  { url: 'https://www.instagram.com/casaupa/' },\n  { url: 'https://www.instagram.com/hybrida_space/' },\n  { url: 'https://www.instagram.com/circoloarcimisskappa/' },\n  { url: 'https://www.instagram.com/circolonuoviorizzonti/' },\n  { url: 'https://www.instagram.com/arci_ccft/' },\n  { url: 'https://www.instagram.com/bloomassociazione/' },\n  { url: 'https://www.instagram.com/arci_tinamerlin/' },\n  { url: 'https://www.instagram.com/arci_civa/' },\n  { url: 'https://www.instagram.com/arcibarsport/' },\n  { url: 'https://www.instagram.com/arcigayudine.fur/' },\n  { url: 'https://www.instagram.com/alfi_lune/' },\n  { url: 'https://www.instagram.com/arci_mont/' }\n], resultsLimit: 10 }) }}",
+        "options": {
+          "waitForFinish": 300
+        }
+      },
+      "id": "apify-scrape",
+      "name": "Apify Instagram Scraper",
+      "type": "n8n-nodes-base.apify",
+      "typeVersion": 1,
+      "position": [720, 300],
+      "notes": "Scrape 12 profili ARCI via Apify (gestisce blocchi IG)",
+      "credentials": {
+        "apifyApi": {
+          "id": "CONFIGURE_ME",
+          "name": "Apify Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Trasforma output Apify nel formato posts_raw atteso dalla app\n// Apify restituisce un array di post con campi diversi dai nostri\n\n// Mappa username → circle_name dalla configurazione\nconst circleMap = {\n  'casaupa': \"Cas'Aupa\",\n  'hybrida_space': 'Hybrida Space',\n  'circoloarcimisskappa': 'Circolo Miss Kappa',\n  'circolonuoviorizzonti': 'Nuovi Orizzonti',\n  'arci_ccft': 'ARCI CCFT',\n  'bloomassociazione': 'Bloom',\n  'arci_tinamerlin': 'ARCI Tina Merlin',\n  'arci_civa': 'ARCI CIVA',\n  'arcibarsport': 'ARCI Bar Sport',\n  'arcigayudine.fur': 'ARCI Gay Udine FUR',\n  'alfi_lune': 'Alfi Lune',\n  'arci_mont': 'ARCI Mont'\n};\n\nconst posts = [];\n\nfor (const item of $input.all()) {\n  const d = item.json;\n  \n  // Estrai username dal URL o dal campo ownerUsername\n  const username = d.ownerUsername || '';\n  const circleName = circleMap[username] || username;\n  \n  // Normalizza data\n  const ts = d.timestamp || d.takenAtTimestamp;\n  const date = ts ? new Date(ts * 1000) : new Date();\n  const dateStr = date.toISOString().split('T')[0];\n  \n  posts.push({\n    date: dateStr,\n    datetime: date.toISOString(),\n    caption: (d.caption || '').substring(0, 500),\n    url: d.url || `https://www.instagram.com/p/${d.shortCode}/`,\n    likes: d.likesCount || 0,\n    comments: d.commentsCount || 0,\n    image_url: d.displayUrl || '',\n    is_video: d.type === 'Video',\n    circle_name: circleName,\n    username: username\n  });\n}\n\nreturn [{ json: { posts, count: posts.length } }];"
+      },
+      "id": "transform-apify",
+      "name": "Normalizza Post Apify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 300],
+      "notes": "Converte output Apify nel formato posts_raw della app"
+    },
+    {
+      "parameters": {
+        "url": "http://arci-app:5055/api/ingest-posts",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ posts: $json.posts }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "ingest-posts",
+      "name": "Invia Post alla App",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 300],
+      "notes": "POST /api/ingest-posts — salva i post come posts_raw JSON"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-ingest",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-ingest-ok",
+      "name": "Ingest OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1440, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://arci-app:5055/api/scrape-sync",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "fallback-scrape",
+      "name": "Fallback: Scraper Python",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 560],
+      "notes": "Usa lo scraper Python originale come fallback se Apify fallisce"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-scrape",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-scrape-ok",
+      "name": "Scrape OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [960, 560]
+    },
+    {
+      "parameters": {
+        "url": "http://arci-app:5055/api/extract-sync",
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "extract-events",
+      "name": "Estrai Eventi (LLM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1740, 400],
+      "notes": "Chiama extract_events.py via API sincrona — analisi LLM delle caption"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-extract",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-extract-ok",
+      "name": "Estrazione OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1980, 400]
+    },
+    {
+      "parameters": {
+        "url": "http://arci-app:5055/api/events/summary",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "get-summary",
+      "name": "Riepilogo Eventi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2220, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $json;\nconst reviewNote = s.needs_review_count > 0\n  ? `\\n\\n⚠️ ${s.needs_review_count} eventi da revisionare (confidence media)`\n  : '';\n\nconst circleList = Object.entries(s.by_circle || {})\n  .map(([name, count]) => `  • ${name}: ${count}`)\n  .join('\\n');\n\nconst message = `📅 *ARCI Monitor — Riepilogo Settimanale*\n\n🟢 *${s.upcoming_count}* eventi in programma\n📤 *${s.posted_count}* già postati\n🏠 *${s.circles_count}* circoli attivi\n\nDettaglio per circolo:\n${circleList}${reviewNote}\n\n👉 Controlla e modifica su: http://localhost:5055\nQuando pronto, avvia la generazione grafica.`;\n\nreturn [{ json: { message, upcoming_count: s.upcoming_count, needs_review: s.needs_review_count } }];"
+      },
+      "id": "format-summary",
+      "name": "Formatta Messaggio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2460, 340]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "notify-summary",
+      "name": "Notifica Riepilogo",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [2700, 340],
+      "notes": "Invia riepilogo eventi al gruppo/chat Telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURE_ME",
+          "name": "ARCI Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Pipeline avviata"
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Genera Grafica",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [2700, 620],
+      "webhookId": "arci-generate",
+      "notes": "Chiamato manualmente o dopo review — avvia generazione grafica"
+    },
+    {
+      "parameters": {
+        "url": "http://arci-app:5055/api/generate-sync",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "generate-graphics",
+      "name": "Genera Calendario PNG",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2960, 620],
+      "notes": "Genera slide HTML e screenshot PNG per Instagram"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-gen",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-gen-ok",
+      "name": "Generazione OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [3200, 620]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "={{ '✅ *Slide calendario generate!*\\n\\n' + $json.image_count + ' immagini pronte per Instagram.\\n\\n📥 Scarica da: http://localhost:5055' }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "notify-gen-ok",
+      "name": "Notifica Slide Pronte",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [3440, 540],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURE_ME",
+          "name": "ARCI Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "={{ '❌ *Errore generazione grafica*\\n\\n' + ($json.error || 'Controlla i log della app.') }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "notify-gen-fail",
+      "name": "Errore Generazione",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [3440, 720],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURE_ME",
+          "name": "ARCI Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "❌ *ARCI Monitor — Scraping fallito*\n\nSia Apify che lo scraper Python hanno fallito.\nControlla i log e aggiorna il cookie Instagram se necessario.\n\n👉 http://localhost:5055",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "notify-scrape-fail",
+      "name": "Errore Scraping Totale",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1200, 700],
+      "notes": "Notifica se sia Apify che il fallback Python falliscono",
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURE_ME",
+          "name": "ARCI Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "❌ *ARCI Monitor — App non raggiungibile*\n\nIl servizio Flask non risponde al health check.\nVerifica che i container Docker siano attivi.",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "notify-app-down",
+      "name": "Errore App Down",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [720, 800],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURE_ME",
+          "name": "ARCI Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "❌ *ARCI Monitor — Estrazione eventi fallita*\n\nL'analisi LLM delle caption non è riuscita.\nControlla la chiave Groq API o la connessione Ollama.",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "notify-extract-fail",
+      "name": "Errore Estrazione",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [2220, 560],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURE_ME",
+          "name": "ARCI Bot Telegram"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lunedì 8:00": {
+      "main": [
+        [{ "node": "Health Check App", "type": "main", "index": 0 }]
+      ]
+    },
+    "Avvio Manuale": {
+      "main": [
+        [{ "node": "Health Check App", "type": "main", "index": 0 }]
+      ]
+    },
+    "Health Check App": {
+      "main": [
+        [{ "node": "App OK?", "type": "main", "index": 0 }]
+      ]
+    },
+    "App OK?": {
+      "main": [
+        [{ "node": "Apify Instagram Scraper", "type": "main", "index": 0 }],
+        [{ "node": "Errore App Down", "type": "main", "index": 0 }]
+      ]
+    },
+    "Apify Instagram Scraper": {
+      "main": [
+        [{ "node": "Normalizza Post Apify", "type": "main", "index": 0 }]
+      ]
+    },
+    "Normalizza Post Apify": {
+      "main": [
+        [{ "node": "Invia Post alla App", "type": "main", "index": 0 }]
+      ]
+    },
+    "Invia Post alla App": {
+      "main": [
+        [{ "node": "Ingest OK?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ingest OK?": {
+      "main": [
+        [{ "node": "Estrai Eventi (LLM)", "type": "main", "index": 0 }],
+        [{ "node": "Fallback: Scraper Python", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fallback: Scraper Python": {
+      "main": [
+        [{ "node": "Scrape OK?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Scrape OK?": {
+      "main": [
+        [{ "node": "Estrai Eventi (LLM)", "type": "main", "index": 0 }],
+        [{ "node": "Errore Scraping Totale", "type": "main", "index": 0 }]
+      ]
+    },
+    "Estrai Eventi (LLM)": {
+      "main": [
+        [{ "node": "Estrazione OK?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Estrazione OK?": {
+      "main": [
+        [{ "node": "Riepilogo Eventi", "type": "main", "index": 0 }],
+        [{ "node": "Errore Estrazione", "type": "main", "index": 0 }]
+      ]
+    },
+    "Riepilogo Eventi": {
+      "main": [
+        [{ "node": "Formatta Messaggio", "type": "main", "index": 0 }]
+      ]
+    },
+    "Formatta Messaggio": {
+      "main": [
+        [{ "node": "Notifica Riepilogo", "type": "main", "index": 0 }]
+      ]
+    },
+    "Webhook Genera Grafica": {
+      "main": [
+        [{ "node": "Genera Calendario PNG", "type": "main", "index": 0 }]
+      ]
+    },
+    "Genera Calendario PNG": {
+      "main": [
+        [{ "node": "Generazione OK?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Generazione OK?": {
+      "main": [
+        [{ "node": "Notifica Slide Pronte", "type": "main", "index": 0 }],
+        [{ "node": "Errore Generazione", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Rome"
+  },
+  "tags": [
+    { "name": "ARCI" },
+    { "name": "Instagram" },
+    { "name": "Weekly" }
+  ]
+}

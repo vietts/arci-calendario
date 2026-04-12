@@ -6,6 +6,7 @@ Fallback su Playwright locale se browserless non è disponibile.
 Uso: python3 screenshot.py [data]   # data opzionale: YYYY-MM-DD (default: oggi)
 """
 
+import os
 import sys
 import logging
 import base64
@@ -17,7 +18,7 @@ import requests
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
-BROWSERLESS_URL = "http://localhost:3000"
+BROWSERLESS_URL = os.environ.get("BROWSERLESS_URL", "http://localhost:3000")
 
 FORMATS = {
     "4-5":  {"width": 1080, "height": 1350},
